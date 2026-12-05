@@ -27,10 +27,10 @@ services:
       container-network:
         ipv4_address: 192.168.20.2
 
-  tc31-xar-base:
+  tc31-xar-1:
     image: tc31-xar-base:latest
-    container_name: tc31-xar-base
-    hostname: tc31-xar-base
+    container_name: tc31-xar-1
+    hostname: tc31-xar-1
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "tcadstool", "127.0.0.1.1.1", "state"]
@@ -42,6 +42,7 @@ services:
     privileged: true
     volumes:
       - /dev/hugepages:/dev/hugepages:rw
+      - xar1data:/etc/TwinCAT
     networks:
       container-network:
         ipv4_address: 192.168.20.3
@@ -64,3 +65,46 @@ services:
     environment:
       #- PCI_DEVICES=NONE
       - AMS_NETID=15.15.15.15.1.1
+
+  tc31-xar-2:
+    image: tc31-xar-base:latest
+    container_name: tc31-xar-2
+    hostname: tc31-xar-2
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "tcadstool", "127.0.0.1.1.1", "state"]
+      start_period: 5s
+      interval: 10s
+      retries: 3
+    depends_on:
+      - mosquitto
+    privileged: true
+    volumes:
+      - /dev/hugepages:/dev/hugepages:rw
+      - xar2data:/etc/TwinCAT
+    networks:
+      container-network:
+        ipv4_address: 192.168.20.4
+    # Use PCI_DEVICES as environment variables to specify the Ethernet
+    # controllers which can be used by the TwinCAT runtime for real-time
+    # ethernet communication.
+    # If PCI_DEVICES is not provided at all, TwinCAT will probe all
+    # available Ethernet controllers of the host for real-time ethernet communication.
+    # If PCI_DEVICES is set to NONE, the TwinCAT runtime won't use probe
+    # any PCI Ethernet controller for real-time ethernet communicaion.
+    # Set PCI_DEVICES to a space seperated list of PCI slot address
+    # to explicitly set Ethernet controllers for real-time ethernet communication.
+    # Run `sudo TcRteInstall -l` on the host to get a list of available
+    # Ethernet controllers and their PCI slot address
+    # Examples:
+    #  #- PCI_DEVICES=NONE
+    #  - PCI_DEVICES=NONE
+    #  - PCI_DEVICES=0000:02:00.0
+    #  - PCI_DEVICES=0000:04:00.0 0000:03:00.0
+    environment:
+      #- PCI_DEVICES=NONE
+      - AMS_NETID=15.15.15.16.1.1
+
+volumes:
+  xar1data:
+  xar2data:
